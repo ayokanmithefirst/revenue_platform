@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   REFRESH_TOKEN_TTL_SECONDS,
@@ -66,6 +66,40 @@ describe('IdentityService', () => {
     users.findById.mockResolvedValue(user);
     transactions.run.mockImplementation((fn) => fn({}));
     jwt.signAsync.mockResolvedValue('new.access.token');
+  });
+
+  describe('register', () => {
+    const dto = {
+      email: user.email,
+      name: user.name,
+      password: 'Password123!',
+    };
+
+    it('rejects an email that is already registered', async () => {
+      users.findByEmail.mockResolvedValue(user);
+
+      await expect(service.register(dto)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(users.create).not.toHaveBeenCalled();
+    });
+
+    it('returns 409, not 500, when a concurrent sign-up wins the race', async () => {
+      users.findByEmail.mockResolvedValue(null);
+      users.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.register(dto)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('rethrows other database errors', async () => {
+      const failure = new Error('connection lost');
+      users.findByEmail.mockResolvedValue(null);
+      users.create.mockRejectedValue(failure);
+
+      await expect(service.register(dto)).rejects.toBe(failure);
+    });
   });
 
   describe('login', () => {

@@ -1,12 +1,12 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { setupSwagger } from './swagger.js';
-import { createValidationPipe } from './validation.js';
+import { setupApp } from './setup-app.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.useGlobalPipes(createValidationPipe());
+  setupApp(app);
 
   setupSwagger(app);
 

@@ -9,7 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ApiKeyGuard } from '../services/api-key.guard.js';
 import { ApiKeyRepository } from '../services/api-key.repository.js';
 import { RolesGuard } from '../services/roles.guard.js';
-import { createValidationPipe } from '../validation.js';
+import { setupApp } from '../setup-app.js';
 
 const JWT_SECRET = 'test-secret';
 
@@ -30,7 +30,7 @@ export interface TestApp {
 
 /**
  * Boots the given controllers over HTTP with the real guards and the same
- * global validation pipe as main.ts. Domain services are supplied as mocks.
+ * global pipes and filters as main.ts. Domain services are supplied as mocks.
  */
 export async function createTestApp(options: {
   controllers: Type<unknown>[];
@@ -54,7 +54,7 @@ export async function createTestApp(options: {
   }).compile();
 
   const app = moduleRef.createNestApplication();
-  app.useGlobalPipes(createValidationPipe());
+  setupApp(app);
   await app.init();
 
   const jwt = moduleRef.get(JwtService);

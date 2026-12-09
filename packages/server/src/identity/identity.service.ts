@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { isUniqueViolation } from '../prisma/db-client.js';
 import { TransactionRunner } from '../prisma/transaction-runner.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -32,11 +33,21 @@ export class IdentityService {
       throw new ConflictException('That email is already registered');
     }
 
-    return this.users.create({
-      email: dto.email,
-      name: dto.name,
-      passwordHash: await UserEntity.hashPassword(dto.password),
-    });
+    const passwordHash = await UserEntity.hashPassword(dto.password);
+
+    try {
+      return await this.users.create({
+        email: dto.email,
+        name: dto.name,
+        passwordHash,
+      });
+    } catch (error) {
+      // Another sign-up with this email landed between the check and here.
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('That email is already registered');
+      }
+      throw error;
+    }
   }
 
   /** Starts a new session: one login on one device is one token family. */

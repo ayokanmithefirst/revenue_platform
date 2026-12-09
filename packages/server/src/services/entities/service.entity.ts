@@ -33,7 +33,7 @@ export class ServiceEntity {
       .toLowerCase()
       .trim()
       .normalize('NFD') // Separate accented characters into base letters and diacritics
-      .replace(/[̀-ͯ]/g, '') // Remove diacritics
+      .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
       .replace(/[^a-z0-9\s-]/g, '') // Remove non-alphanumeric chars (except spaces & hyphens)
       .replace(/[\s_]+/g, '-') // Convert spaces/underscores to hyphens
       .replace(/-+/g, '-') // Remove consecutive hyphens

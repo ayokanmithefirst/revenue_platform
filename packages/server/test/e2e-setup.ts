@@ -27,7 +27,13 @@ export default async function setup() {
 
   try {
     execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
-      env: { ...process.env, DATABASE_URL: url.toString() },
+      // DIRECT_URL wins in prisma.config.ts, so override it too or the
+      // migration would run against the dev database.
+      env: {
+        ...process.env,
+        DATABASE_URL: url.toString(),
+        DIRECT_URL: url.toString(),
+      },
       stdio: 'pipe',
     });
   } catch (error) {
